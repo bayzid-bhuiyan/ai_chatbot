@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 flex items-center justify-center h-screen">
+
+    <div class="bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-white mb-2">Welcome Back</h2>
+            <p class="text-gray-400">Sign in to continue your AI conversation</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-gray-300 text-sm font-bold mb-2" for="username">Username</label>
+                <input type="text" id="username" 
+                    class="w-full px-4 py-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition duration-200"
+                    placeholder="Enter your username" required>
+            </div>
+            
+            <div>
+                <label class="block text-gray-300 text-sm font-bold mb-2" for="password">Password</label>
+                <input type="password" id="password" 
+                    class="w-full px-4 py-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition duration-200"
+                    placeholder="Enter your password" required>
+            </div>
+
+            <button onclick="login()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-200 shadow-lg transform hover:scale-[1.02]">
+                Sign In
+            </button>
+        </div>
+
+        <div class="mt-6 text-center">
+            <p class="text-gray-400">Don't have an account? 
+                <a href="/register-page/" class="text-blue-400 hover:text-blue-300 font-semibold hover:underline">Sign up</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const btn = document.querySelector('button');
+            
+            // UI Loading State
+            const originalText = btn.innerText;
+            btn.innerText = "Signing in...";
+            btn.disabled = true;
+
+            try {
+                // Matches your backend URL
+                const response = await fetch('/login/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('access_token', data.access);
+                    window.location.href = '/chat-ui/'; // Redirects to chat
+                } else {
+                    alert('Login failed: ' + (data.detail || 'Invalid credentials'));
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+        
+        // Allow Enter key to submit
+        document.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') login();
+        });
+    </script>
+</body>
+</html>

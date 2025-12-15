@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 flex items-center justify-center h-screen">
+
+    <div class="bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-white mb-2">Create Account</h2>
+            <p class="text-gray-400">Join to start chatting with AI</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-gray-300 text-sm font-bold mb-2" for="username">Username</label>
+                <input type="text" id="username" 
+                    class="w-full px-4 py-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition duration-200"
+                    placeholder="Choose a username" required>
+            </div>
+
+            <div>
+                <label class="block text-gray-300 text-sm font-bold mb-2" for="email">Email</label>
+                <input type="email" id="email" 
+                    class="w-full px-4 py-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition duration-200"
+                    placeholder="name@example.com" required>
+            </div>
+            
+            <div>
+                <label class="block text-gray-300 text-sm font-bold mb-2" for="password">Password</label>
+                <input type="password" id="password" 
+                    class="w-full px-4 py-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition duration-200"
+                    placeholder="Create a strong password" required>
+            </div>
+
+            <button onclick="register()" 
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition duration-200 shadow-lg transform hover:scale-[1.02]">
+                Create Account
+            </button>
+        </div>
+
+        <div class="mt-6 text-center">
+            <p class="text-gray-400">Already have an account? 
+                <a href="/" class="text-green-400 hover:text-green-300 font-semibold hover:underline">Log in</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        async function register() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const btn = document.querySelector('button');
+
+            const originalText = btn.innerText;
+            btn.innerText = "Creating Account...";
+            btn.disabled = true;
+
+            try {
+                // Matches your backend URL
+                const response = await fetch('/signup/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Account created successfully! Please login.');
+                    window.location.href = '/';
+                } else {
+                    alert('Error: ' + (data.error || 'Signup failed'));
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred.');
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Knowledge Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        
+        /* Markdown-like spacing for bot messages */
+        .prose p { margin-bottom: 0.5rem; }
+        
+        /* Sidebar Transition for Mobile */
+        .sidebar-transition { transition: transform 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans antialiased h-screen flex overflow-hidden">
+
+    <div id="mobileOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden md:hidden glass"></div>
+
+    <aside id="sidebar" class="sidebar-transition fixed inset-y-0 left-0 z-30 w-72 bg-gray-800 border-r border-gray-700 flex flex-col transform -translate-x-full md:translate-x-0 md:relative">
+        <div class="p-4 border-b border-gray-700 flex items-center justify-between">
+            <h1 class="text-xl font-bold flex items-center gap-2 text-white">
+                <i class="ph ph-robot text-purple-500 text-2xl"></i>
+                <span>BrainBloom AI</span>
+            </h1>
+            <button onclick="toggleSidebar()" class="md:hidden text-gray-400 hover:text-white">
+                <i class="ph ph-x text-xl"></i>
+            </button>
+        </div>
+
+        <div class="p-4 space-y-2">
+            <button onclick="startNewChat()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-lg">
+                <i class="ph ph-plus-circle text-lg"></i> New Chat
+            </button>
+            <button onclick="openKnowledgeBase()" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-all border border-gray-600">
+                <i class="ph ph-database text-lg text-purple-400"></i> Knowledge Base
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-2">
+            <h3 class="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 mt-2">Recent Chats</h3>
+            <ul id="conversationList" class="space-y-1"></ul>
+        </div>
+
+        <div class="p-4 border-t border-gray-700 bg-gray-850">
+            <button onclick="logout()" class="w-full text-left flex items-center gap-3 text-red-400 hover:bg-gray-700 p-2 rounded-lg transition-colors">
+                <i class="ph ph-sign-out text-xl"></i> <span>Log Out</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full relative">
+        <header class="h-16 bg-gray-800 border-b border-gray-700 flex items-center justify-between px-4 md:px-6 z-10">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-300 hover:text-white p-1 rounded-md hover:bg-gray-700">
+                    <i class="ph ph-list text-2xl"></i>
+                </button>
+                <h2 id="currentChatTitle" class="text-lg font-semibold text-white truncate max-w-[200px] md:max-w-md">New Conversation</h2>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-green-400 bg-green-400/10 px-2 py-1 rounded-full border border-green-400/20 flex items-center gap-1">
+                    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Online
+                </span>
+            </div>
+        </header>
+
+        <div id="chatBox" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-gray-900 scroll-smooth">
+            <div class="flex flex-col items-center justify-center h-full text-gray-500 space-y-4">
+                <i class="ph ph-chats-circle text-6xl opacity-50"></i>
+                <p>Select a conversation or start a new one.</p>
+            </div>
+        </div>
+
+        <div id="typingIndicator" class="hidden px-6 py-2">
+            <div class="flex items-center gap-2 text-gray-400 text-sm">
+                <i class="ph ph-spinner animate-spin text-purple-500"></i>
+                <span>AI is thinking & learning...</span>
+            </div>
+        </div>
+
+        <div class="p-4 bg-gray-800 border-t border-gray-700">
+            <div class="max-w-4xl mx-auto relative flex items-center gap-2">
+                <input type="text" id="userInput" onkeypress="handleEnter(event)"
+                    class="w-full bg-gray-900 text-white border border-gray-600 rounded-xl px-5 py-3 pr-12 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all placeholder-gray-500 shadow-inner"
+                    placeholder="Ask me anything...">
+                
+                <button onclick="sendMessage()" id="sendBtn" 
+                    class="absolute right-2 bg-purple-600 hover:bg-purple-700 text-white p-2 rounded-lg transition-colors shadow-lg flex items-center justify-center">
+                    <i class="ph ph-paper-plane-right text-lg"></i>
+                </button>
+            </div>
+            <p class="text-center text-xs text-gray-500 mt-2">AI can make mistakes. Please verify important information.</p>
+        </div>
+    </main>
+
+    <div id="kbModal" class="fixed inset-0 z-40 hidden bg-gray-900/95 backdrop-blur-sm transition-opacity">
+        <div class="flex flex-col h-full max-w-7xl mx-auto p-4 md:p-8">
+            
+            <div class="flex justify-between items-center mb-6 bg-gray-800 p-4 rounded-lg border border-gray-700 shadow-lg">
+                <div>
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <i class="ph ph-database text-purple-400"></i> Knowledge Base
+                    </h2>
+                    <p class="text-gray-400 text-sm mt-1">Review learned data or add new data manually.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="openAddModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-colors shadow-lg">
+                        <i class="ph ph-plus-circle text-xl"></i> Add Data
+                    </button>
+                    <button onclick="closeKnowledgeBase()" class="bg-gray-700 hover:bg-red-500 hover:text-white text-gray-300 p-2 rounded-full transition-all">
+                        <i class="ph ph-x text-xl font-bold"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-hidden bg-gray-800 rounded-xl border border-gray-700 shadow-2xl flex flex-col">
+                <div class="overflow-x-auto overflow-y-auto h-full">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-750 text-gray-400 uppercase text-xs font-semibold sticky top-0 z-10 bg-gray-900">
+                            <tr>
+                                <th class="px-6 py-4 border-b border-gray-700 w-1/4">Title</th>
+                                <th class="px-6 py-4 border-b border-gray-700 w-1/6">Category</th>
+                                <th class="px-6 py-4 border-b border-gray-700">Content Summary</th>
+                                <th class="px-6 py-4 border-b border-gray-700 w-32">Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kbTableBody" class="divide-y divide-gray-700 text-gray-300 text-sm"></tbody>
+                    </table>
+                    
+                    <div id="kbEmpty" class="hidden flex flex-col items-center justify-center h-64 text-gray-500">
+                        <i class="ph ph-folder-open text-5xl mb-3"></i>
+                        <p>No knowledge entries found yet.</p>
+                    </div>
+                    
+                    <div id="kbLoading" class="flex flex-col items-center justify-center h-64 text-gray-400">
+                        <i class="ph ph-spinner animate-spin text-3xl mb-3 text-purple-500"></i>
+                        <p>Loading database...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="addModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in">
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-850">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="ph ph-file-plus text-blue-400"></i> Add New Knowledge
+                </h3>
+                <button onclick="closeAddModal()" class="text-gray-400 hover:text-white"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-gray-400 text-xs uppercase font-bold mb-1">Title <span class="text-red-500">*</span></label>
+                    <input id="addTitle" type="text" class="w-full bg-gray-900 border border-gray-600 rounded p-2 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="e.g. Return Policy 2025">
+                </div>
+                
+                <div class="flex gap-4">
+                    <div class="w-1/2">
+                        <label class="block text-gray-400 text-xs uppercase font-bold mb-1">Category</label>
+                        <select id="addCategory" class="w-full bg-gray-900 border border-gray-600 rounded p-2 text-white focus:border-blue-500 focus:outline-none">
+                            <option value="general">General Info</option>
+                            <option value="product">Product</option>
+                            <option value="policy">Policy</option>
+                            <option value="technical">Technical</option>
+                        </select>
+                    </div>
+                    <div class="w-1/2">
+                        <label class="block text-gray-400 text-xs uppercase font-bold mb-1">Price (Optional)</label>
+                        <input id="addPrice" type="number" step="0.01" class="w-full bg-gray-900 border border-gray-600 rounded p-2 text-white focus:border-blue-500 focus:outline-none" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-400 text-xs uppercase font-bold mb-1">Content / Description <span class="text-red-500">*</span></label>
+                    <textarea id="addContent" rows="5" class="w-full bg-gray-900 border border-gray-600 rounded p-2 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Paste the details here..."></textarea>
+                </div>
+                
+                <div id="addStatus" class="text-center text-sm hidden font-semibold"></div>
+            </div>
+
+            <div class="p-4 border-t border-gray-700 bg-gray-850 flex justify-end gap-3">
+                <button onclick="closeAddModal()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancel</button>
+                <button onclick="submitManualKnowledge()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold shadow-lg transition-all flex items-center gap-2">
+                    <i class="ph ph-check"></i> Save Entry
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const accessToken = localStorage.getItem('access_token');
+        let currentConversationId = null;
+
+        if (!accessToken) window.location.href = '/';
+
+        window.onload = function() {
+            loadConversations();
+        };
+
+        // --- UI ACTIONS ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        // --- NEW: MANUAL ADD MODAL LOGIC ---
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+            document.getElementById('addStatus').classList.add('hidden');
+            
+            // Clear inputs
+            document.getElementById('addTitle').value = '';
+            document.getElementById('addContent').value = '';
+            document.getElementById('addPrice').value = '';
+            document.getElementById('addCategory').value = 'general';
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.add('hidden');
+        }
+
+        async function submitManualKnowledge() {
+            const title = document.getElementById('addTitle').value;
+            const content = document.getElementById('addContent').value;
+            const category = document.getElementById('addCategory').value;
+            const price = document.getElementById('addPrice').value;
+            const statusDiv = document.getElementById('addStatus');
+
+            // Simple Validation
+            if(!title || !content) {
+                statusDiv.innerText = "Please fill in Title and Content.";
+                statusDiv.className = "text-center text-sm text-red-400 block font-semibold";
+                statusDiv.classList.remove('hidden');
+                return;
+            }
+
+            statusDiv.innerText = "Saving to database...";
+            statusDiv.className = "text-center text-sm text-yellow-400 block animate-pulse";
+            statusDiv.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/chat/knowledge-base/manual-add/', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}` 
+                    },
+                    body: JSON.stringify({ 
+                        title: title, 
+                        content: content, 
+                        category: category, 
+                        price: price 
+                    })
+                });
+                
+                const data = await response.json();
+
+                if(response.ok) {
+                    // Success: Close Add Modal and Refresh Table
+                    closeAddModal();
+                    openKnowledgeBase(); 
+                } else {
+                    statusDiv.innerText = data.error || "Error saving data.";
+                    statusDiv.className = "text-center text-sm text-red-400 block";
+                }
+            } catch(e) {
+                console.error(e);
+                statusDiv.innerText = "Connection Failed.";
+                statusDiv.className = "text-center text-sm text-red-400 block";
+            }
+        }
+
+        // --- SIDEBAR LOGIC ---
+        async function loadConversations() {
+            try {
+                const response = await fetch('/conversations/', {
+                    headers: { 'Authorization': `Bearer ${accessToken}` }
+                });
+                const data = await response.json();
+                
+                const list = document.getElementById('conversationList');
+                list.innerHTML = '';
+                
+                data.forEach(chat => {
+                    const li = document.createElement('li');
+                    const isActive = chat.id === currentConversationId;
+                    
+                    li.innerHTML = `
+                        <div class="cursor-pointer px-4 py-3 rounded-lg flex items-center gap-3 transition-colors ${isActive ? 'bg-gray-700 text-white border-l-4 border-purple-500' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}">
+                            <i class="ph ph-chat-circle-text text-lg"></i>
+                            <span class="truncate text-sm font-medium">${chat.title || 'Untitled Chat'}</span>
+                        </div>
+                    `;
+                    li.onclick = () => {
+                        loadChatHistory(chat.id, chat.title);
+                        if(window.innerWidth < 768) toggleSidebar();
+                    };
+                    list.appendChild(li);
+                });
+            } catch (error) {
+                console.error("Sidebar error:", error);
+            }
+        }
+
+        async function loadChatHistory(chatId, title) {
+            currentConversationId = chatId;
+            document.getElementById('currentChatTitle').innerText = title;
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML = ''; 
+            loadConversations(); 
+
+            try {
+                const response = await fetch(`/chat-history/?conversation_id=${chatId}`, {
+                    headers: { 'Authorization': `Bearer ${accessToken}` }
+                });
+                const messages = await response.json();
+
+                messages.forEach(msg => {
+                    appendMessage(msg.prompt, 'user');
+                    appendMessage(msg.response, 'bot', msg.source || null); 
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        function startNewChat() {
+            currentConversationId = null;
+            document.getElementById('currentChatTitle').innerText = "New Conversation";
+            document.getElementById('chatBox').innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-gray-500 space-y-4">
+                    <i class="ph ph-sparkle text-5xl text-purple-500 opacity-80"></i>
+                    <p>Ask me anything. If I don't know, I will learn.</p>
+                </div>
+            `;
+            loadConversations();
+            if(window.innerWidth < 768) toggleSidebar();
+        }
+
+        // --- CHAT LOGIC ---
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatBox = document.getElementById('chatBox');
+            if(chatBox.innerText.includes("Select a conversation")) chatBox.innerHTML = '';
+
+            appendMessage(message, 'user');
+            input.value = '';
+
+            document.getElementById('typingIndicator').classList.remove('hidden');
+
+            try {
+                const response = await fetch('/chat/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        conversation_id: currentConversationId
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('typingIndicator').classList.add('hidden');
+
+                appendMessage(data.response, 'bot', data.source);
+
+                if (!currentConversationId && data.conversation_id) {
+                    currentConversationId = data.conversation_id;
+                    loadConversations(); 
+                }
+            } catch (error) {
+                document.getElementById('typingIndicator').classList.add('hidden');
+                appendMessage("Connection error. Please try again.", 'bot', 'error');
+            }
+        }
+
+        function appendMessage(text, type, source = null) {
+            const chatBox = document.getElementById('chatBox');
+            const div = document.createElement('div');
+            const isUser = type === 'user';
+            div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} animate-fade-in`;
+
+            let badgeHtml = '';
+            if (!isUser && source) {
+                if (source === 'database') {
+                    badgeHtml = `<div class="mb-1"><span class="bg-green-900/50 text-green-400 text-[10px] font-bold px-2 py-0.5 rounded border border-green-800 uppercase tracking-wide">⚡ From Knowledge Base</span></div>`;
+                } else if (source.includes('gemini') || source.includes('learned')) {
+                    badgeHtml = `<div class="mb-1"><span class="bg-purple-900/50 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded border border-purple-800 uppercase tracking-wide">✨ Learned & Saved</span></div>`;
+                }
+            }
+
+            const bubbleClass = isUser 
+                ? 'bg-blue-600 text-white rounded-2xl rounded-tr-sm' 
+                : 'bg-gray-800 border border-gray-700 text-gray-100 rounded-2xl rounded-tl-sm shadow-sm';
+
+            div.innerHTML = `
+                <div class="max-w-[85%] md:max-w-[70%]">
+                    ${badgeHtml}
+                    <div class="${bubbleClass} px-5 py-3 text-sm md:text-base leading-relaxed prose">
+                        ${text.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+            
+            chatBox.appendChild(div);
+            chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+        }
+
+        // --- KNOWLEDGE BASE LOGIC (TABLE) ---
+        function openKnowledgeBase() {
+            const modal = document.getElementById('kbModal');
+            const tbody = document.getElementById('kbTableBody');
+            const loading = document.getElementById('kbLoading');
+            const empty = document.getElementById('kbEmpty');
+
+            modal.classList.remove('hidden');
+            tbody.innerHTML = ''; 
+            empty.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            if(window.innerWidth < 768) toggleSidebar(); 
+
+            fetch('/chat/knowledge-base/', {
+                headers: { 'Authorization': `Bearer ${accessToken}` }
+            })
+            .then(res => res.json())
+            .then(data => {
+                loading.classList.add('hidden');
+                
+                if (!data || data.length === 0) {
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                data.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-750 transition-colors border-b border-gray-700/50";
+                    
+                    const dateStr = item.updated_at 
+                        ? new Date(item.updated_at).toLocaleDateString() 
+                        : "Recently";
+                    
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 font-medium text-white">${item.title}</td>
+                        <td class="px-6 py-4">
+                            <span class="bg-gray-700 text-gray-300 px-2 py-1 rounded text-xs border border-gray-600">${item.category}</span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-400 truncate max-w-xs" title="${item.content}">
+                            ${item.content.substring(0, 60)}...
+                        </td>
+                        <td class="px-6 py-4 text-gray-500 text-xs">${dateStr}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            })
+            .catch(err => {
+                loading.innerHTML = "<p class='text-red-500'>Failed to load data.</p>";
+                console.error(err);
+            });
+        }
+
+        function closeKnowledgeBase() {
+            document.getElementById('kbModal').classList.add('hidden');
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

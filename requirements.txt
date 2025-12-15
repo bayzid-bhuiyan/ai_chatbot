@@ -1,0 +1,12 @@
+asgiref
+Django
+django-apscheduler
+djangorestframework
+djangorestframework-simplejwt
+faiss-cpu
+google-generativeai
+groq
+openai
+pytz
+sqlparse
+tzdata
